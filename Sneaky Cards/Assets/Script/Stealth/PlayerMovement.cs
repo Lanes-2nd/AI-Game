@@ -2,15 +2,12 @@ using UnityEngine;
 
 public class PlayerMovement : MonoBehaviour
 {
-    [Header("Movement")]
     public float walkSpeed = 4f;
     public float sprintSpeed = 7f;
     public float crouchSpeed = 2f;
 
-    [Header("Gravity")]
     public float gravity = -20f;
 
-    [Header("Crouching")]
     public float standingHeight = 2f;
     public float crouchingHeight = 1f;
     public float crouchTransitionSpeed = 8f;

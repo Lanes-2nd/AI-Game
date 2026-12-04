@@ -1,8 +1,9 @@
+
 using UnityEngine;
 
+[RequireComponent(typeof(CharacterController))]
 public class GuardPatrol : MonoBehaviour
 {
-    //To create ai behavior, guard have different states
     public enum GuardState
     {
         Patrol,
@@ -11,81 +12,81 @@ public class GuardPatrol : MonoBehaviour
         Chase
     }
 
-    [Header("References")]
     public Transform[] patrolPoints;
     public GuardVision guardVision;
     public Transform player;
     public WallDetection wallDetection;
+    public CharacterController characterController;
+    public Animator animator;
 
-    [Header("Movement")]
     public float patrolSpeed = 2f;
     public float investigateSpeed = 2.5f;
     public float chaseSpeed = 4f;
     public float rotationSpeed = 5f;
     public float arrivalDistance = 0.2f;
     public float patrolWaitTime = 2f;
+    public float gravity = -20f;
 
-    [Header("Investigation")]
+    public float animationSpeedMultiplier = 1f;
+
+    // Map 1 patrol route
+    // Automatically loops back to the beginning.
+    public int[] patrolRoute = { 0, 1, 2, 3, 4, 3, 2, 5, 2, 1 };
+
     [Range(0f, 1f)]
     public float investigateThreshold = 0.5f;
+
     public float searchDuration = 4f;
 
     public GuardState currentState = GuardState.Patrol;
 
-    private int currentPoint = 0;
+    private int routeIndex = 0;
     private float waitTimer = 0f;
     private float searchTimer = 0f;
+    private float verticalVelocity = 0f;
+
     private Vector3 lastKnownPosition;
     private bool hasLastKnownPosition = false;
-    private bool wasSeeingPlayer = false;
+
+    private void Awake()
+    {
+        if (characterController == null)
+            characterController = GetComponent<CharacterController>();
+
+        if (animator == null)
+            animator = GetComponentInChildren<Animator>();
+    }
 
     private void Update()
     {
-        if (guardVision == null || player == null)
+        if (guardVision == null || player == null ||
+            characterController == null)
             return;
 
         bool canSeePlayer = guardVision.CanSeePlayer();
 
-        //If player is seen, save the last known location
         if (canSeePlayer)
         {
             lastKnownPosition = player.position;
             hasLastKnownPosition = true;
         }
 
-        // Chase only when detection reaches 100%
         if (guardVision.detection >= guardVision.detectionThreshold)
         {
             if (canSeePlayer)
-            {
                 currentState = GuardState.Chase;
-            }
             else if (currentState == GuardState.Chase)
-            {
-                // If the player escapes sight, investigate their last location
                 currentState = GuardState.Investigate;
-            }
         }
-        else
+        else if (!canSeePlayer &&
+                 guardVision.detection >=
+                 guardVision.detectionThreshold * investigateThreshold &&
+                 hasLastKnownPosition &&
+                 (currentState == GuardState.Patrol ||
+                  currentState == GuardState.Chase))
         {
-            // If the guard sees the player again before 100%, keep tracking
-            // their last known location but investigate once sight is lost.
-            if (canSeePlayer && currentState == GuardState.Patrol)
-            {
-                // Continue patrol while detection builds up
-            }
-            else if (!canSeePlayer &&
-                     guardVision.detection >=
-                     guardVision.detectionThreshold * investigateThreshold &&
-                     hasLastKnownPosition &&
-                     (currentState == GuardState.Patrol ||
-                      currentState == GuardState.Chase))
-            {
-                currentState = GuardState.Investigate;
-            }
+            currentState = GuardState.Investigate;
         }
-
-        wasSeeingPlayer = canSeePlayer;
 
         switch (currentState)
         {
@@ -105,15 +106,22 @@ public class GuardPatrol : MonoBehaviour
                 Chase();
                 break;
         }
+
+        UpdateAnimation();
     }
 
-    //Patrol between given points
     private void Patrol()
     {
-        if (patrolPoints == null || patrolPoints.Length == 0)
+        if (patrolPoints == null || patrolPoints.Length == 0 ||
+            patrolRoute == null || patrolRoute.Length == 0)
             return;
 
-        Transform target = patrolPoints[currentPoint];
+        int pointIndex = patrolRoute[routeIndex];
+
+        if (pointIndex < 0 || pointIndex >= patrolPoints.Length)
+            return;
+
+        Transform target = patrolPoints[pointIndex];
 
         if (target == null)
             return;
@@ -124,7 +132,7 @@ public class GuardPatrol : MonoBehaviour
 
             if (waitTimer >= patrolWaitTime)
             {
-                currentPoint = (currentPoint + 1) % patrolPoints.Length;
+                routeIndex = (routeIndex + 1) % patrolRoute.Length;
                 waitTimer = 0f;
             }
         }
@@ -134,7 +142,6 @@ public class GuardPatrol : MonoBehaviour
         }
     }
 
-    //Investigate the player's last known location
     private void Investigate()
     {
         if (!hasLastKnownPosition)
@@ -150,7 +157,6 @@ public class GuardPatrol : MonoBehaviour
         }
     }
 
-    //Search for a few seconds and return to patrol if the player isn't found
     private void Search()
     {
         searchTimer += Time.deltaTime;
@@ -163,7 +169,6 @@ public class GuardPatrol : MonoBehaviour
         }
     }
 
-    //If the player is seen again at full detection, chase them
     private void Chase()
     {
         MoveTowards(player.position, chaseSpeed);
@@ -174,21 +179,11 @@ public class GuardPatrol : MonoBehaviour
         Vector3 direction = destination - transform.position;
         direction.y = 0f;
 
-        if (direction.sqrMagnitude > 0.01f)
+        bool hasDirection = direction.sqrMagnitude > 0.01f;
+
+        if (hasDirection)
         {
             direction.Normalize();
-
-            // Check for walls and adjust the movement direction
-            if (wallDetection != null)
-            {
-                Vector3 adjustedDirection =
-                    wallDetection.AvoidObstacle(direction);
-
-                if (adjustedDirection.sqrMagnitude < 0.001f)
-                    return false;
-
-                direction = adjustedDirection;
-            }
 
             Quaternion targetRotation =
                 Quaternion.LookRotation(direction);
@@ -198,11 +193,25 @@ public class GuardPatrol : MonoBehaviour
                 targetRotation,
                 rotationSpeed * Time.deltaTime
             );
-
-            Vector3 movement = direction * speed * Time.deltaTime;
-
-            transform.position += movement;
         }
+
+        if (characterController.isGrounded && verticalVelocity < 0f)
+        {
+            verticalVelocity = -2f;
+        }
+        else
+        {
+            verticalVelocity += gravity * Time.deltaTime;
+        }
+
+        Vector3 horizontalMovement = hasDirection
+            ? direction * speed
+            : Vector3.zero;
+
+        Vector3 movement =
+            horizontalMovement + Vector3.up * verticalVelocity;
+
+        characterController.Move(movement * Time.deltaTime);
 
         Vector3 flatDestination = new Vector3(
             destination.x,
@@ -214,5 +223,21 @@ public class GuardPatrol : MonoBehaviour
             transform.position,
             flatDestination
         ) <= arrivalDistance;
+    }
+
+    private void UpdateAnimation()
+    {
+        if (animator == null)
+            return;
+
+        Vector3 velocity = characterController.velocity;
+        velocity.y = 0f;
+
+        float actualSpeed = velocity.magnitude;
+
+        animator.SetFloat(
+            "Speed",
+            actualSpeed * animationSpeedMultiplier
+        );
     }
 }
