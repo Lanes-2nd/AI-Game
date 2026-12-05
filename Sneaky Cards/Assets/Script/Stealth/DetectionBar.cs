@@ -1,10 +1,11 @@
+
 using UnityEngine;
 using UnityEngine.UI;
 
 [RequireComponent(typeof(Image))]
 public class DetectionBar : MonoBehaviour
 {
-    public GuardVision guardVision;
+    public GuardVision[] guardVisions;
 
     private Image fillImage;
 
@@ -12,21 +13,31 @@ public class DetectionBar : MonoBehaviour
     {
         fillImage = GetComponent<Image>();
     }
-    //Fill the detection bar base on detection level
+
     private void Update()
     {
-        if (guardVision == null || fillImage == null)
+        if (fillImage == null)
             return;
 
-        if (guardVision.detectionThreshold <= 0f)
+        float highestDetection = 0f;
+
+        if (guardVisions != null)
         {
-            fillImage.fillAmount = 0f;
-            return;
+            foreach (GuardVision guard in guardVisions)
+            {
+                if (guard == null || guard.detectionThreshold <= 0f)
+                    continue;
+
+                float detectionLevel =
+                    guard.detection / guard.detectionThreshold;
+
+                highestDetection = Mathf.Max(
+                    highestDetection,
+                    detectionLevel
+                );
+            }
         }
 
-        fillImage.fillAmount = Mathf.Clamp01(
-            guardVision.detection /
-            guardVision.detectionThreshold
-        );
+        fillImage.fillAmount = Mathf.Clamp01(highestDetection);
     }
 }
