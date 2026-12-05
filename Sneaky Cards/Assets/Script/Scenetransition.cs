@@ -21,11 +21,14 @@ public class SceneTransitionZone : MonoBehaviour
         if (isTransitioning)
             return;
 
-        // Only detect the player
+        // Only detect the player.
         if (other.GetComponent<CharacterController>() == null)
             return;
 
         isTransitioning = true;
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
 
         if (isFinalLevel)
         {

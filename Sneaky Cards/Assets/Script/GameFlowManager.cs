@@ -8,6 +8,7 @@ public class GameFlowManager : MonoBehaviour
     [Header("Level Settings")]
     public int levelNumber = 1;
     public string nextLevelSceneName = "Level2";
+    public string titleScreenSceneName = "HomeScreenBackgroundPlaceholder";
 
     [Header("Stealth")]
     public Behaviour[] stealthBehavioursToDisable;
@@ -155,5 +156,14 @@ public class GameFlowManager : MonoBehaviour
                 Debug.LogError("Final Win Screen is not assigned!");
             }
         }
+    }
+
+    public void ReturnToTitleScreen()
+    {
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        SceneManager.LoadScene(titleScreenSceneName);
     }
 }
