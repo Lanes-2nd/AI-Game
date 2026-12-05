@@ -517,13 +517,9 @@ public class GameManager : MonoBehaviour
 
     public void RestartLevel()
     {
-        Debug.Log("LOSE BUTTON CLICKED!");
+        Debug.Log("RESTART BUTTON CLICKED!");
 
-        string currentScene = SceneManager.GetActiveScene().name;
-
-        Debug.Log("Restarting scene: " + currentScene);
-
-        SceneManager.LoadScene(currentScene);
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
 }

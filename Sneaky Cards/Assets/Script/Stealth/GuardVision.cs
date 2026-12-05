@@ -1,8 +1,12 @@
+
 using UnityEngine;
 
 public class GuardVision : MonoBehaviour
 {
     public Transform player;
+
+    [Header("Game Flow")]
+    public GameFlowManager gameFlowManager;
 
     [Header("Vision Settings")]
     public float viewDistance = 10f;
@@ -23,6 +27,10 @@ public class GuardVision : MonoBehaviour
 
     private void Update()
     {
+        // Stop detection after the player has been caught.
+        if (playerCaught)
+            return;
+
         bool canSeePlayer = CanSeePlayer();
 
         if (canSeePlayer)
@@ -51,21 +59,33 @@ public class GuardVision : MonoBehaviour
         }
 
         // Allow the suspicious message to appear again
-        // after detection has dropped below 30.
+        // after detection drops below 30.
         if (detection < 30f)
         {
             suspiciousMessageShown = false;
         }
 
         // Catch the player once detection reaches its threshold.
-        if (detection >= detectionThreshold && !playerCaught)
+        if (detection >= detectionThreshold)
         {
             playerCaught = true;
+
             Debug.Log("PLAYER CAUGHT!");
+
+            if (gameFlowManager != null)
+            {
+                gameFlowManager.PlayerDetected();
+            }
+            else
+            {
+                Debug.LogError(
+                    "GameFlowManager is not assigned to GuardVision!"
+                );
+            }
         }
     }
 
-    //Check for player, play could hide behind objects or crouch to dodge vision
+    // Check for player, player can hide behind objects or crouch.
     public bool CanSeePlayer()
     {
         if (player == null)
