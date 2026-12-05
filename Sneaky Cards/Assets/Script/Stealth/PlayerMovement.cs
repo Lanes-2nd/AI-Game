@@ -1,9 +1,9 @@
+
 using UnityEngine;
 
 public class PlayerMovement : MonoBehaviour
 {
     public float walkSpeed = 4f;
-    public float sprintSpeed = 7f;
     public float crouchSpeed = 2f;
 
     public float gravity = -20f;
@@ -79,20 +79,7 @@ public class PlayerMovement : MonoBehaviour
             transform.right * input.x +
             transform.forward * input.y;
 
-        float speed;
-
-        if (isCrouching)
-        {
-            speed = crouchSpeed;
-        }
-        else if (controls.Player.Sprint.IsPressed())
-        {
-            speed = sprintSpeed;
-        }
-        else
-        {
-            speed = walkSpeed;
-        }
+        float speed = isCrouching ? crouchSpeed : walkSpeed;
 
         controller.Move(move * speed * Time.deltaTime);
 

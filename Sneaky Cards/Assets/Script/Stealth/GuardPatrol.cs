@@ -8,8 +8,7 @@ public class GuardPatrol : MonoBehaviour
     {
         Patrol,
         Investigate,
-        Search,
-        Chase
+        Search
     }
 
     public Transform[] patrolPoints;
@@ -21,7 +20,6 @@ public class GuardPatrol : MonoBehaviour
 
     public float patrolSpeed = 2f;
     public float investigateSpeed = 2.5f;
-    public float chaseSpeed = 4f;
     public float rotationSpeed = 5f;
     public float arrivalDistance = 0.2f;
     public float patrolWaitTime = 2f;
@@ -34,7 +32,7 @@ public class GuardPatrol : MonoBehaviour
     public int[] patrolRoute = { 0, 1, 2, 3, 4, 3, 2, 5, 2, 1 };
 
     [Range(0f, 1f)]
-    public float investigateThreshold = 0.5f;
+    public float investigateThreshold = 0.3f;
 
     public float searchDuration = 4f;
 
@@ -71,19 +69,13 @@ public class GuardPatrol : MonoBehaviour
             hasLastKnownPosition = true;
         }
 
-        if (guardVision.detection >= guardVision.detectionThreshold)
-        {
-            if (canSeePlayer)
-                currentState = GuardState.Chase;
-            else if (currentState == GuardState.Chase)
-                currentState = GuardState.Investigate;
-        }
-        else if (!canSeePlayer &&
-                 guardVision.detection >=
-                 guardVision.detectionThreshold * investigateThreshold &&
-                 hasLastKnownPosition &&
-                 (currentState == GuardState.Patrol ||
-                  currentState == GuardState.Chase))
+        // Investigate after losing sight while detection
+        // is at or above the configured threshold.
+        if (!canSeePlayer &&
+            guardVision.detection >=
+            guardVision.detectionThreshold * investigateThreshold &&
+            hasLastKnownPosition &&
+            currentState == GuardState.Patrol)
         {
             currentState = GuardState.Investigate;
         }
@@ -100,10 +92,6 @@ public class GuardPatrol : MonoBehaviour
 
             case GuardState.Search:
                 Search();
-                break;
-
-            case GuardState.Chase:
-                Chase();
                 break;
         }
 
@@ -167,11 +155,6 @@ public class GuardPatrol : MonoBehaviour
             hasLastKnownPosition = false;
             waitTimer = 0f;
         }
-    }
-
-    private void Chase()
-    {
-        MoveTowards(player.position, chaseSpeed);
     }
 
     private bool MoveTowards(Vector3 destination, float speed)
