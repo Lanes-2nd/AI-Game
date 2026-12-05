@@ -7800,7 +7800,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 690cb759554292e4d91156049c0a1c03, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DetectionBar
-  guardVision: {fileID: 1989527528}
+  guardVisions:
+  - {fileID: 1989527528}
 --- !u!114 &824211721
 MonoBehaviour:
   m_ObjectHideFlags: 0
